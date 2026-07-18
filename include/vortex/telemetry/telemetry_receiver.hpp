@@ -12,7 +12,7 @@
 
 namespace vortex::telemetry {
 
-struct telemetry_receiver_statistics {
+struct TelemetryReceiverStatistics {
     std::uint64_t packets_received{};
     std::uint64_t bytes_received{};
     std::uint64_t malformed_packets{};
@@ -22,7 +22,7 @@ struct telemetry_receiver_statistics {
     std::uint64_t out_of_order_packets{};
 };
 
-class telemetry_receiver {
+class TelemetryReceiver {
 public:
     using udp = boost::asio::ip::udp;
 
@@ -30,28 +30,28 @@ public:
     using handler_type =
         std::function<void(std::uint64_t, const T&)>;
 
-    telemetry_receiver(
+    TelemetryReceiver(
         boost::asio::io_context& io_context,
         udp::endpoint listen_endpoint
     );
 
-    telemetry_receiver(
+    TelemetryReceiver(
         boost::asio::io_context& io_context,
         std::uint16_t listen_port
     );
 
-    ~telemetry_receiver();
+    ~TelemetryReceiver();
 
-    telemetry_receiver(const telemetry_receiver&) = delete;
-    telemetry_receiver& operator=(
-        const telemetry_receiver&
+    TelemetryReceiver(const TelemetryReceiver&) = delete;
+    TelemetryReceiver& operator=(
+        const TelemetryReceiver&
     ) = delete;
 
-    telemetry_receiver(telemetry_receiver&&) noexcept =
+    TelemetryReceiver(TelemetryReceiver&&) noexcept =
         default;
 
-    telemetry_receiver& operator=(
-        telemetry_receiver&&
+    TelemetryReceiver& operator=(
+        TelemetryReceiver&&
     ) noexcept = default;
 
     void start();
@@ -60,38 +60,38 @@ public:
     template <detail::telemetry_message T>
     void set_handler(handler_type<T> handler)
     {
-        if constexpr (std::is_same_v<T, pose_data>) {
+        if constexpr (std::is_same_v<T, PoseData>) {
             set_pose_handler(std::move(handler));
         } else if constexpr (
-            std::is_same_v<T, imu_data>
+            std::is_same_v<T, ImuData>
         ) {
             set_imu_handler(std::move(handler));
         } else if constexpr (
-            std::is_same_v<T, dvl_data>
+            std::is_same_v<T, DvlData>
         ) {
             set_dvl_handler(std::move(handler));
         } else if constexpr (
-            std::is_same_v<T, pressure_data>
+            std::is_same_v<T, PressureData>
         ) {
             set_pressure_handler(std::move(handler));
         }
     }
 
-    [[nodiscard]] telemetry_receiver_statistics
+    [[nodiscard]] TelemetryReceiverStatistics
     statistics() const noexcept;
 
 private:
-    struct state;
+    struct State;
 
-    void set_pose_handler(handler_type<pose_data> handler);
-    void set_imu_handler(handler_type<imu_data> handler);
-    void set_dvl_handler(handler_type<dvl_data> handler);
+    void set_pose_handler(handler_type<PoseData> handler);
+    void set_imu_handler(handler_type<ImuData> handler);
+    void set_dvl_handler(handler_type<DvlData> handler);
 
     void set_pressure_handler(
-        handler_type<pressure_data> handler
+        handler_type<PressureData> handler
     );
 
-    std::shared_ptr<state> state_;
+    std::shared_ptr<State> state_;
 };
 
 }  // namespace vortex::telemetry

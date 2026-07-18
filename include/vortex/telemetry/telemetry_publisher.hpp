@@ -14,7 +14,7 @@
 
 namespace vortex::telemetry {
 
-struct telemetry_publisher_statistics {
+struct TelemetryPublisherStatistics {
     std::uint64_t packets_queued{};
     std::uint64_t packets_sent{};
     std::uint64_t packets_dropped{};
@@ -22,35 +22,35 @@ struct telemetry_publisher_statistics {
     std::uint64_t bytes_sent{};
 };
 
-class telemetry_publisher {
+class TelemetryPublisher {
 public:
     using udp = boost::asio::ip::udp;
 
-    telemetry_publisher(
+    TelemetryPublisher(
         boost::asio::io_context& io_context,
         udp::endpoint destination,
         std::size_t maximum_queue_size = 256
     );
 
-    telemetry_publisher(
+    TelemetryPublisher(
         boost::asio::io_context& io_context,
         std::string_view destination_address,
         std::uint16_t destination_port,
         std::size_t maximum_queue_size = 256
     );
 
-    ~telemetry_publisher();
+    ~TelemetryPublisher();
 
-    telemetry_publisher(const telemetry_publisher&) = delete;
-    telemetry_publisher& operator=(
-        const telemetry_publisher&
+    TelemetryPublisher(const TelemetryPublisher&) = delete;
+    TelemetryPublisher& operator=(
+        const TelemetryPublisher&
     ) = delete;
 
-    telemetry_publisher(telemetry_publisher&&) noexcept =
+    TelemetryPublisher(TelemetryPublisher&&) noexcept =
         default;
 
-    telemetry_publisher& operator=(
-        telemetry_publisher&&
+    TelemetryPublisher& operator=(
+        TelemetryPublisher&&
     ) noexcept = default;
 
     template <detail::telemetry_message T>
@@ -84,18 +84,18 @@ public:
         publish(monotonic_time_ns(), message);
     }
 
-    [[nodiscard]] telemetry_publisher_statistics
+    [[nodiscard]] TelemetryPublisherStatistics
     statistics() const noexcept;
 
     [[nodiscard]] static std::uint64_t
     monotonic_time_ns() noexcept;
 
 private:
-    struct state;
+    struct State;
 
     void enqueue_packet(std::vector<std::byte> packet);
 
-    std::shared_ptr<state> state_;
+    std::shared_ptr<State> state_;
 
     std::atomic<std::uint32_t>
         next_sequence_number_{0};

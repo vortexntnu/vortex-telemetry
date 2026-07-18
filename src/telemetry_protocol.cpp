@@ -9,8 +9,8 @@ namespace vortex::telemetry {
 namespace {
 
 void encode_vector3(
-    detail::byte_writer& writer,
-    const vector3& value
+    detail::ByteWriter& writer,
+    const Vector3& value
 )
 {
     writer.write_f64(value.x);
@@ -19,8 +19,8 @@ void encode_vector3(
 }
 
 bool decode_vector3(
-    detail::byte_reader& reader,
-    vector3& value
+    detail::ByteReader& reader,
+    Vector3& value
 )
 {
     return reader.read_f64(value.x) &&
@@ -29,8 +29,8 @@ bool decode_vector3(
 }
 
 void encode_quaternion(
-    detail::byte_writer& writer,
-    const quaternion& value
+    detail::ByteWriter& writer,
+    const Quaternion& value
 )
 {
     writer.write_f64(value.w);
@@ -40,8 +40,8 @@ void encode_quaternion(
 }
 
 bool decode_quaternion(
-    detail::byte_reader& reader,
-    quaternion& value
+    detail::ByteReader& reader,
+    Quaternion& value
 )
 {
     return reader.read_f64(value.w) &&
@@ -51,17 +51,17 @@ bool decode_quaternion(
 }
 
 template <typename T>
-decode_result decode_typed_payload(
+DecodeResult decode_typed_payload(
     std::uint32_t sequence_number,
     std::uint64_t timestamp_ns,
     std::span<const std::byte> payload
 )
 {
-    detail::byte_reader reader{payload};
+    detail::ByteReader reader{payload};
 
     T message{};
 
-    if (!detail::message_codec<T>::decode(reader, message)) {
+    if (!detail::MessageCodec<T>::decode(reader, message)) {
         return {
             .packet = std::nullopt,
             .error = decode_error::malformed_payload,
@@ -76,7 +76,7 @@ decode_result decode_typed_payload(
     }
 
     return {
-        .packet = decoded_packet{
+        .packet = DecodedPacket{
             .sequence_number = sequence_number,
             .timestamp_ns = timestamp_ns,
             .message = std::move(message),
@@ -89,17 +89,17 @@ decode_result decode_typed_payload(
 
 namespace detail {
 
-byte_writer::byte_writer(std::size_t initial_capacity)
+ByteWriter::ByteWriter(std::size_t initial_capacity)
 {
     buffer_.reserve(initial_capacity);
 }
 
-void byte_writer::write_u8(std::uint8_t value)
+void ByteWriter::write_u8(std::uint8_t value)
 {
     buffer_.push_back(static_cast<std::byte>(value));
 }
 
-void byte_writer::write_u16(std::uint16_t value)
+void ByteWriter::write_u16(std::uint16_t value)
 {
     buffer_.push_back(
         static_cast<std::byte>(value & 0xFFU)
@@ -110,7 +110,7 @@ void byte_writer::write_u16(std::uint16_t value)
     );
 }
 
-void byte_writer::write_u32(std::uint32_t value)
+void ByteWriter::write_u32(std::uint32_t value)
 {
     for (std::uint32_t shift = 0; shift < 32; shift += 8) {
         buffer_.push_back(
@@ -121,7 +121,7 @@ void byte_writer::write_u32(std::uint32_t value)
     }
 }
 
-void byte_writer::write_u64(std::uint64_t value)
+void ByteWriter::write_u64(std::uint64_t value)
 {
     for (std::uint32_t shift = 0; shift < 64; shift += 8) {
         buffer_.push_back(
@@ -132,7 +132,7 @@ void byte_writer::write_u64(std::uint64_t value)
     }
 }
 
-void byte_writer::write_f64(double value)
+void ByteWriter::write_f64(double value)
 {
     static_assert(
         sizeof(double) == sizeof(std::uint64_t)
@@ -143,7 +143,7 @@ void byte_writer::write_f64(double value)
     );
 }
 
-void byte_writer::write_bytes(
+void ByteWriter::write_bytes(
     std::span<const std::byte> bytes
 )
 {
@@ -154,24 +154,24 @@ void byte_writer::write_bytes(
     );
 }
 
-std::size_t byte_writer::size() const noexcept
+std::size_t ByteWriter::size() const noexcept
 {
     return buffer_.size();
 }
 
-std::vector<std::byte> byte_writer::take_buffer()
+std::vector<std::byte> ByteWriter::take_buffer()
 {
     return std::move(buffer_);
 }
 
-byte_reader::byte_reader(
+ByteReader::ByteReader(
     std::span<const std::byte> bytes
 )
     : bytes_(bytes)
 {
 }
 
-bool byte_reader::read_u8(std::uint8_t& value)
+bool ByteReader::read_u8(std::uint8_t& value)
 {
     if (remaining() < 1) {
         return false;
@@ -185,7 +185,7 @@ bool byte_reader::read_u8(std::uint8_t& value)
     return true;
 }
 
-bool byte_reader::read_u16(std::uint16_t& value)
+bool ByteReader::read_u16(std::uint16_t& value)
 {
     if (remaining() < 2) {
         return false;
@@ -207,7 +207,7 @@ bool byte_reader::read_u16(std::uint16_t& value)
     return true;
 }
 
-bool byte_reader::read_u32(std::uint32_t& value)
+bool ByteReader::read_u32(std::uint32_t& value)
 {
     if (remaining() < 4) {
         return false;
@@ -230,7 +230,7 @@ bool byte_reader::read_u32(std::uint32_t& value)
     return true;
 }
 
-bool byte_reader::read_u64(std::uint64_t& value)
+bool ByteReader::read_u64(std::uint64_t& value)
 {
     if (remaining() < 8) {
         return false;
@@ -253,7 +253,7 @@ bool byte_reader::read_u64(std::uint64_t& value)
     return true;
 }
 
-bool byte_reader::read_f64(double& value)
+bool ByteReader::read_f64(double& value)
 {
     std::uint64_t bits{};
 
@@ -265,7 +265,7 @@ bool byte_reader::read_f64(double& value)
     return true;
 }
 
-bool byte_reader::read_bytes(
+bool ByteReader::read_bytes(
     std::size_t size,
     std::span<const std::byte>& output
 )
@@ -280,32 +280,32 @@ bool byte_reader::read_bytes(
     return true;
 }
 
-std::size_t byte_reader::remaining() const noexcept
+std::size_t ByteReader::remaining() const noexcept
 {
     return bytes_.size() - offset_;
 }
 
-void message_codec<pose_data>::encode(
-    byte_writer& writer,
-    const pose_data& message
+void MessageCodec<PoseData>::encode(
+    ByteWriter& writer,
+    const PoseData& message
 )
 {
     encode_vector3(writer, message.position);
     encode_quaternion(writer, message.orientation);
 }
 
-bool message_codec<pose_data>::decode(
-    byte_reader& reader,
-    pose_data& message
+bool MessageCodec<PoseData>::decode(
+    ByteReader& reader,
+    PoseData& message
 )
 {
     return decode_vector3(reader, message.position) &&
            decode_quaternion(reader, message.orientation);
 }
 
-void message_codec<imu_data>::encode(
-    byte_writer& writer,
-    const imu_data& message
+void MessageCodec<ImuData>::encode(
+    ByteWriter& writer,
+    const ImuData& message
 )
 {
     encode_vector3(
@@ -319,9 +319,9 @@ void message_codec<imu_data>::encode(
     );
 }
 
-bool message_codec<imu_data>::decode(
-    byte_reader& reader,
-    imu_data& message
+bool MessageCodec<ImuData>::decode(
+    ByteReader& reader,
+    ImuData& message
 )
 {
     return decode_vector3(
@@ -334,9 +334,9 @@ bool message_codec<imu_data>::decode(
            );
 }
 
-void message_codec<dvl_data>::encode(
-    byte_writer& writer,
-    const dvl_data& message
+void MessageCodec<DvlData>::encode(
+    ByteWriter& writer,
+    const DvlData& message
 )
 {
     encode_vector3(writer, message.velocity_m_s);
@@ -357,9 +357,9 @@ void message_codec<dvl_data>::encode(
     );
 }
 
-bool message_codec<dvl_data>::decode(
-    byte_reader& reader,
-    dvl_data& message
+bool MessageCodec<DvlData>::decode(
+    ByteReader& reader,
+    DvlData& message
 )
 {
     std::uint8_t velocity_valid{};
@@ -383,9 +383,9 @@ bool message_codec<dvl_data>::decode(
     return true;
 }
 
-void message_codec<pressure_data>::encode(
-    byte_writer& writer,
-    const pressure_data& message
+void MessageCodec<PressureData>::encode(
+    ByteWriter& writer,
+    const PressureData& message
 )
 {
     writer.write_f64(message.pressure_pa);
@@ -393,9 +393,9 @@ void message_codec<pressure_data>::encode(
     writer.write_f64(message.depth_m);
 }
 
-bool message_codec<pressure_data>::decode(
-    byte_reader& reader,
-    pressure_data& message
+bool MessageCodec<PressureData>::decode(
+    ByteReader& reader,
+    PressureData& message
 )
 {
     return reader.read_f64(message.pressure_pa) &&
@@ -405,7 +405,7 @@ bool message_codec<pressure_data>::decode(
 
 }  // namespace detail
 
-decode_result decode_packet(
+DecodeResult decode_packet(
     std::span<const std::byte> packet
 )
 {
@@ -416,7 +416,7 @@ decode_result decode_packet(
         };
     }
 
-    detail::byte_reader reader{packet};
+    detail::ByteReader reader{packet};
 
     std::uint32_t magic{};
     std::uint16_t version{};
@@ -472,28 +472,28 @@ decode_result decode_packet(
 
     switch (type) {
     case message_type::pose:
-        return decode_typed_payload<pose_data>(
+        return decode_typed_payload<PoseData>(
             sequence_number,
             timestamp_ns,
             payload
         );
 
     case message_type::imu:
-        return decode_typed_payload<imu_data>(
+        return decode_typed_payload<ImuData>(
             sequence_number,
             timestamp_ns,
             payload
         );
 
     case message_type::dvl:
-        return decode_typed_payload<dvl_data>(
+        return decode_typed_payload<DvlData>(
             sequence_number,
             timestamp_ns,
             payload
         );
 
     case message_type::pressure:
-        return decode_typed_payload<pressure_data>(
+        return decode_typed_payload<PressureData>(
             sequence_number,
             timestamp_ns,
             payload

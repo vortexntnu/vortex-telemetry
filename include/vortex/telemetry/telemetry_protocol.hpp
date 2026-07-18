@@ -33,14 +33,14 @@ enum class decode_error {
     malformed_payload,
 };
 
-struct decoded_packet {
+struct DecodedPacket {
     std::uint32_t sequence_number{};
     std::uint64_t timestamp_ns{};
     telemetry_message_variant message;
 };
 
-struct decode_result {
-    std::optional<decoded_packet> packet;
+struct DecodeResult {
+    std::optional<DecodedPacket> packet;
     decode_error error{decode_error::none};
 
     [[nodiscard]] explicit operator bool() const noexcept
@@ -51,9 +51,9 @@ struct decode_result {
 
 namespace detail {
 
-class byte_writer {
+class ByteWriter {
 public:
-    explicit byte_writer(std::size_t initial_capacity = 128);
+    explicit ByteWriter(std::size_t initial_capacity = 128);
 
     void write_u8(std::uint8_t value);
     void write_u16(std::uint16_t value);
@@ -71,9 +71,9 @@ private:
     std::vector<std::byte> buffer_;
 };
 
-class byte_reader {
+class ByteReader {
 public:
-    explicit byte_reader(std::span<const std::byte> bytes);
+    explicit ByteReader(std::span<const std::byte> bytes);
 
     [[nodiscard]] bool read_u8(std::uint8_t& value);
     [[nodiscard]] bool read_u16(std::uint16_t& value);
@@ -94,86 +94,86 @@ private:
 };
 
 template <typename T>
-struct message_codec;
+struct MessageCodec;
 
 template <>
-struct message_codec<pose_data> {
+struct MessageCodec<PoseData> {
     static constexpr message_type type = message_type::pose;
 
     static void encode(
-        byte_writer& writer,
-        const pose_data& message
+        ByteWriter& writer,
+        const PoseData& message
     );
 
     [[nodiscard]] static bool decode(
-        byte_reader& reader,
-        pose_data& message
+        ByteReader& reader,
+        PoseData& message
     );
 };
 
 template <>
-struct message_codec<imu_data> {
+struct MessageCodec<ImuData> {
     static constexpr message_type type = message_type::imu;
 
     static void encode(
-        byte_writer& writer,
-        const imu_data& message
+        ByteWriter& writer,
+        const ImuData& message
     );
 
     [[nodiscard]] static bool decode(
-        byte_reader& reader,
-        imu_data& message
+        ByteReader& reader,
+        ImuData& message
     );
 };
 
 template <>
-struct message_codec<dvl_data> {
+struct MessageCodec<DvlData> {
     static constexpr message_type type = message_type::dvl;
 
     static void encode(
-        byte_writer& writer,
-        const dvl_data& message
+        ByteWriter& writer,
+        const DvlData& message
     );
 
     [[nodiscard]] static bool decode(
-        byte_reader& reader,
-        dvl_data& message
+        ByteReader& reader,
+        DvlData& message
     );
 };
 
 template <>
-struct message_codec<pressure_data> {
+struct MessageCodec<PressureData> {
     static constexpr message_type type = message_type::pressure;
 
     static void encode(
-        byte_writer& writer,
-        const pressure_data& message
+        ByteWriter& writer,
+        const PressureData& message
     );
 
     [[nodiscard]] static bool decode(
-        byte_reader& reader,
-        pressure_data& message
+        ByteReader& reader,
+        PressureData& message
     );
 };
 
 template <typename T>
 concept telemetry_message =
     requires(
-        byte_writer& writer,
-        byte_reader& reader,
+        ByteWriter& writer,
+        ByteReader& reader,
         const T& input,
         T& output
     ) {
         {
-            message_codec<T>::type
+            MessageCodec<T>::type
         } -> std::convertible_to<message_type>;
 
         {
-            message_codec<T>::encode(writer, input)
+            MessageCodec<T>::encode(writer, input)
         } -> std::same_as<void>;
 
         {
-            message_codec<T>::decode(reader, output)
+            MessageCodec<T>::decode(reader, output)
         } -> std::same_as<bool>;
     };
 
@@ -186,15 +186,15 @@ template <detail::telemetry_message T>
     const T& message
 )
 {
-    detail::byte_writer payload_writer;
-    detail::message_codec<T>::encode(
+    detail::ByteWriter payload_writer;
+    detail::MessageCodec<T>::encode(
         payload_writer,
         message
     );
 
     auto payload = payload_writer.take_buffer();
 
-    detail::byte_writer packet_writer{
+    detail::ByteWriter packet_writer{
         packet_header_size + payload.size()
     };
 
@@ -203,7 +203,7 @@ template <detail::telemetry_message T>
 
     packet_writer.write_u16(
         static_cast<std::uint16_t>(
-            detail::message_codec<T>::type
+            detail::MessageCodec<T>::type
         )
     );
 
@@ -219,7 +219,7 @@ template <detail::telemetry_message T>
     return packet_writer.take_buffer();
 }
 
-[[nodiscard]] decode_result decode_packet(
+[[nodiscard]] DecodeResult decode_packet(
     std::span<const std::byte> packet
 );
 

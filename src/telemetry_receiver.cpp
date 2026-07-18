@@ -13,9 +13,9 @@ constexpr std::size_t maximum_datagram_size = 2048;
 
 }  // namespace
 
-struct telemetry_receiver::state
-    : public std::enable_shared_from_this<state> {
-    state(
+struct TelemetryReceiver::State
+    : public std::enable_shared_from_this<State> {
+    State(
         boost::asio::io_context& io_context,
         udp::endpoint listen_endpoint
     )
@@ -200,7 +200,7 @@ struct telemetry_receiver::state
         }
     }
 
-    void dispatch(const decoded_packet& packet)
+    void dispatch(const DecodedPacket& packet)
     {
         std::visit(
             [
@@ -211,7 +211,7 @@ struct telemetry_receiver::state
                     std::decay_t<decltype(message)>;
 
                 if constexpr (
-                    std::is_same_v<message_t, pose_data>
+                    std::is_same_v<message_t, PoseData>
                 ) {
                     if (pose_handler) {
                         pose_handler(
@@ -220,7 +220,7 @@ struct telemetry_receiver::state
                         );
                     }
                 } else if constexpr (
-                    std::is_same_v<message_t, imu_data>
+                    std::is_same_v<message_t, ImuData>
                 ) {
                     if (imu_handler) {
                         imu_handler(
@@ -229,7 +229,7 @@ struct telemetry_receiver::state
                         );
                     }
                 } else if constexpr (
-                    std::is_same_v<message_t, dvl_data>
+                    std::is_same_v<message_t, DvlData>
                 ) {
                     if (dvl_handler) {
                         dvl_handler(
@@ -240,7 +240,7 @@ struct telemetry_receiver::state
                 } else if constexpr (
                     std::is_same_v<
                         message_t,
-                        pressure_data
+                        PressureData
                     >
                 ) {
                     if (pressure_handler) {
@@ -269,10 +269,10 @@ struct telemetry_receiver::state
     bool has_expected_sequence{};
     std::uint32_t expected_sequence{};
 
-    handler_type<pose_data> pose_handler;
-    handler_type<imu_data> imu_handler;
-    handler_type<dvl_data> dvl_handler;
-    handler_type<pressure_data> pressure_handler;
+    handler_type<PoseData> pose_handler;
+    handler_type<ImuData> imu_handler;
+    handler_type<DvlData> dvl_handler;
+    handler_type<PressureData> pressure_handler;
 
     std::atomic<std::uint64_t> packets_received{0};
     std::atomic<std::uint64_t> bytes_received_total{0};
@@ -287,12 +287,12 @@ struct telemetry_receiver::state
         out_of_order_packets{0};
 };
 
-telemetry_receiver::telemetry_receiver(
+TelemetryReceiver::TelemetryReceiver(
     boost::asio::io_context& io_context,
     udp::endpoint listen_endpoint
 )
     : state_(
-          std::make_shared<state>(
+          std::make_shared<State>(
               io_context,
               std::move(listen_endpoint)
           )
@@ -300,11 +300,11 @@ telemetry_receiver::telemetry_receiver(
 {
 }
 
-telemetry_receiver::telemetry_receiver(
+TelemetryReceiver::TelemetryReceiver(
     boost::asio::io_context& io_context,
     std::uint16_t listen_port
 )
-    : telemetry_receiver(
+    : TelemetryReceiver(
           io_context,
           udp::endpoint{
               udp::v4(),
@@ -314,29 +314,29 @@ telemetry_receiver::telemetry_receiver(
 {
 }
 
-telemetry_receiver::~telemetry_receiver()
+TelemetryReceiver::~TelemetryReceiver()
 {
     if (state_) {
         state_->stop();
     }
 }
 
-void telemetry_receiver::start()
+void TelemetryReceiver::start()
 {
     if (state_) {
         state_->start();
     }
 }
 
-void telemetry_receiver::stop()
+void TelemetryReceiver::stop()
 {
     if (state_) {
         state_->stop();
     }
 }
 
-void telemetry_receiver::set_pose_handler(
-    handler_type<pose_data> handler
+void TelemetryReceiver::set_pose_handler(
+    handler_type<PoseData> handler
 )
 {
     if (!state_) {
@@ -356,8 +356,8 @@ void telemetry_receiver::set_pose_handler(
     );
 }
 
-void telemetry_receiver::set_imu_handler(
-    handler_type<imu_data> handler
+void TelemetryReceiver::set_imu_handler(
+    handler_type<ImuData> handler
 )
 {
     if (!state_) {
@@ -377,8 +377,8 @@ void telemetry_receiver::set_imu_handler(
     );
 }
 
-void telemetry_receiver::set_dvl_handler(
-    handler_type<dvl_data> handler
+void TelemetryReceiver::set_dvl_handler(
+    handler_type<DvlData> handler
 )
 {
     if (!state_) {
@@ -398,8 +398,8 @@ void telemetry_receiver::set_dvl_handler(
     );
 }
 
-void telemetry_receiver::set_pressure_handler(
-    handler_type<pressure_data> handler
+void TelemetryReceiver::set_pressure_handler(
+    handler_type<PressureData> handler
 )
 {
     if (!state_) {
@@ -420,8 +420,8 @@ void telemetry_receiver::set_pressure_handler(
     );
 }
 
-telemetry_receiver_statistics
-telemetry_receiver::statistics() const noexcept
+TelemetryReceiverStatistics
+TelemetryReceiver::statistics() const noexcept
 {
     if (!state_) {
         return {};

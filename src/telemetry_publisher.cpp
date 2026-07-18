@@ -6,9 +6,9 @@
 
 namespace vortex::telemetry {
 
-struct telemetry_publisher::state
-    : public std::enable_shared_from_this<state> {
-    state(
+struct TelemetryPublisher::State
+    : public std::enable_shared_from_this<State> {
+    State(
         boost::asio::io_context& io_context,
         udp::endpoint destination_endpoint,
         std::size_t queue_limit
@@ -156,13 +156,13 @@ struct telemetry_publisher::state
     std::atomic<std::uint64_t> bytes_sent{0};
 };
 
-telemetry_publisher::telemetry_publisher(
+TelemetryPublisher::TelemetryPublisher(
     boost::asio::io_context& io_context,
     udp::endpoint destination,
     std::size_t maximum_queue_size
 )
     : state_(
-          std::make_shared<state>(
+          std::make_shared<State>(
               io_context,
               std::move(destination),
               maximum_queue_size
@@ -171,13 +171,13 @@ telemetry_publisher::telemetry_publisher(
 {
 }
 
-telemetry_publisher::telemetry_publisher(
+TelemetryPublisher::TelemetryPublisher(
     boost::asio::io_context& io_context,
     std::string_view destination_address,
     std::uint16_t destination_port,
     std::size_t maximum_queue_size
 )
-    : telemetry_publisher(
+    : TelemetryPublisher(
           io_context,
           udp::endpoint{
               boost::asio::ip::make_address(
@@ -190,14 +190,14 @@ telemetry_publisher::telemetry_publisher(
 {
 }
 
-telemetry_publisher::~telemetry_publisher()
+TelemetryPublisher::~TelemetryPublisher()
 {
     if (state_) {
         state_->stop();
     }
 }
 
-void telemetry_publisher::enqueue_packet(
+void TelemetryPublisher::enqueue_packet(
     std::vector<std::byte> packet
 )
 {
@@ -206,8 +206,8 @@ void telemetry_publisher::enqueue_packet(
     }
 }
 
-telemetry_publisher_statistics
-telemetry_publisher::statistics() const noexcept
+TelemetryPublisherStatistics
+TelemetryPublisher::statistics() const noexcept
 {
     if (!state_) {
         return {};
@@ -238,7 +238,7 @@ telemetry_publisher::statistics() const noexcept
 }
 
 std::uint64_t
-telemetry_publisher::monotonic_time_ns() noexcept
+TelemetryPublisher::monotonic_time_ns() noexcept
 {
     const auto duration =
         std::chrono::steady_clock::now()
